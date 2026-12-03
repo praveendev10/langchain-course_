@@ -1,47 +1,48 @@
-from typing import List
-
-from pydantic import BaseModel, Field
-from dotenv import load_dotenv
-
-load_dotenv()
+import os
+import json
+from typing import List, Dict, Any
+from pydantic import BaseModel,Field
 from langchain.agents import create_agent
+from dotenv import load_dotenv
 from langchain.tools import tool
-from langchain_core.messages import HumanMessage
-from langchain_openai import ChatOpenAI
+from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+# from tavily import TavilyClient
 from langchain_tavily import TavilySearch
 
 
-class Source(BaseModel):
-    """Schema for a source used by the agent"""
+load_dotenv()
 
-    url: str = Field(description="The URL of the source")
-
+class Sourse(BaseModel):
+    """Schema for a source of information"""
+    url:str=Field(description="The url of the source")
 
 class AgentResponse(BaseModel):
-    """Schema for agent response with answer and sources"""
+    """Schema for the response of the agent"""
+    answer:str=Field(description="The answer of the agent")
+    sources:List[Sourse]=Field(default_factory=list, description="The sources of the answer")
+# tavily=TavilyClient();
 
-    answer: str = Field(description="Thr agent's answer to the query")
-    sources: List[Source] = Field(
-        default_factory=list, description="List of sources used to generate the answer"
-    )
+# @tool
+# def search(query: str) -> str:
+#     """Tool that search over internet
+#     ARGS:
+#         query: str: The query to search
+#     Returns:
+#         str: The search results
+#     """
+#     print(f"Searching for: {query}")
+#     result = tavily.search(query=query)
 
-
-llm = ChatOpenAI(model="gpt-6.2-sol")
+#     return json.dumps(result, indent=2)
+llm=ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
 tools = [TavilySearch()]
-agent = create_agent(model=llm, tools=tools, response_format=AgentResponse)
-
+agent = create_agent(model=llm, tools=tools,response_format=AgentResponse)
 
 def main():
-    print("Hello from langchain-course!")
-    result = agent.invoke(
-        {
-            "messages": HumanMessage(
-                content="search for 3 job postings for an ai engineer using langchain in the bay area on linkedin and list their details?"
-            )
-        }
-    )
+    print("Hii")
+    result=agent.invoke({"messages": [HumanMessage(content="Search 10 AI mern stack developer 5 yoe jobs in chennai")]})
     print(result)
-
 
 if __name__ == "__main__":
     main()
